@@ -1,0 +1,58 @@
+{
+  "sakuga_beam_cyan": {
+    "cols": 4,
+    "rows": 8,
+    "frames": 32,
+    "cell_w": 224,
+    "cell_h": 112
+  },
+  "sakuga_lightning_cyan": {
+    "cols": 4,
+    "rows": 8,
+    "frames": 32,
+    "cell_w": 224,
+    "cell_h": 112
+  },
+  "sakuga_charge_cyan": {
+    "cols": 8,
+    "rows": 8,
+    "frames": 60,
+    "cell_w": 128,
+    "cell_h": 128
+  },
+  "sakuga_fire_explosion": {
+    "cols": 8,
+    "rows": 7,
+    "frames": 56,
+    "cell_w": 160,
+    "cell_h": 160
+  },
+  "sakuga_blue_blast": {
+    "cols": 8,
+    "rows": 6,
+    "frames": 48,
+    "cell_w": 144,
+    "cell_h": 144
+  },
+  "pfx_big_explosion_trim": {
+    "cols": 8,
+    "rows": 8,
+    "frames": 64,
+    "cell_w": 180,
+    "cell_h": 150
+  },
+  "pfx_crit_hit_clean": {
+    "cols": 7,
+    "rows": 4,
+    "frames": 28,
+    "cell_w": 160,
+    "cell_h": 100
+  },
+  "pfx_cyan_beam": {
+    "cols": 4,
+    "rows": 9,
+    "frames": 36,
+    "cell_w": 224,
+    "cell_h": 96
+  }
+}

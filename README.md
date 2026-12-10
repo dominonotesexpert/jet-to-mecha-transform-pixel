@@ -4,7 +4,15 @@ A complete, real-time 60 FPS pipeline that transforms a **brushed-titanium F-14 
 
 **[Play Live Interactive WebGL2 Lab in Your Browser](https://dominonotesexpert.github.io/jet-to-mecha-transform-pixel/)** *(or double-click `index.html` locally — zero build, zero CDN, works 100% offline)*
 
-![Real-Metal 640x360 Pixel F-14 Valkyrie with Mach Shock Diamonds](preview.jpg)
+![3 Static 2D Blueprints to 60 FPS Transforming Pixel Mecha & Straight Sakuga Laser](docs/hook_18s_cover.jpg)
+
+## 18-Second Instant-Clarity Showcase (Left 2D Blueprints → Right Live 60 FPS Action)
+
+![18-Second Hook Showcase 6-Panel Strip](docs/hook_18s_verify_strip.jpg)
+
+| 3 Static 2D Inputs → Live Step 03 Gerwalk Hover | Original 22s 1080p60 F-14 Mach Hero Frame |
+|---|---|
+| ![Gerwalk Sync Highlight](docs/hook_18s_gerwalk.jpg) | ![Real-Metal 640x360 Pixel F-14 Valkyrie](preview.jpg) |
 
 ## Full 22-Second 4-Act Showcase Verification Strip
 
@@ -73,6 +81,11 @@ Open `godot_project/project.godot` in Godot 4.3+ (verified on Godot 4.7.2 `gl_co
 
   # Render full 22.00s 60fps raw showcase frames
   godot --path godot_project --rendering-method gl_compatibility --resolution 1280x720 --quit-after 1450 -- --render --out=frames/raw.rgb
+
+  # Render the 18.00s Option-A Hook video (Left 3x 2D Blueprint Cards -> Right Live 60 FPS Action -> Full-Screen Expansion)
+  godot --path godot_project --rendering-method gl_compatibility --resolution 1280x720 --quit-after 1200 -- --hook-18s --out=frames/hook18_raw.rgb
+  python3 scripts/generate_hook18_sfx.py
+  python3 scripts/compose_hook_18s.py
   ```
 
 ---
@@ -81,9 +94,9 @@ Open `godot_project/project.godot` in Godot 4.3+ (verified on Godot 4.7.2 `gl_co
 
 - `index.html` — Self-contained offline-ready single-file WebGL2 Interactive Lab (`7.1 MB`, zero external dependencies)
 - `godot_project/` — Complete runnable Godot 4.7 project (`project.godot`, `scenes/main.tscn`, `scripts/main_controller.gd`, `scripts/valkyrie_rig.gd`, all 4 active `.gdshader` shaders, 20 normalized 4K PBR GLB parts & maps in `assets/v2/`, and active Sakuga/PixelFX flipbooks in `assets/vfx/`)
-- `scripts/` — Full pipeline automation scripts (`slice_metal_jet_v2.py`, `assemble_metal_mecha_v2.py`, `prep_sakuga_vfx.py`, `build_web_playground.py`, `generate_sfx.py`)
+- `scripts/` — Full pipeline automation scripts (`slice_metal_jet_v2.py`, `assemble_metal_mecha_v2.py`, `prep_sakuga_vfx.py`, `build_web_playground.py`, `generate_sfx.py`, `generate_hook18_sfx.py`, `compose_hook_18s.py`)
 - `prompts/NB3_PROMPTS.md` — Copy-paste Nano Banana 3 prompts for designing your own transforming real-metal jet & mecha
-- `preview.jpg` & `docs/` — 1080p hero cover, 6-panel video verification strip, and Nano Banana 3 concept blueprints
+- `preview.jpg` & `docs/` — 1080p hero covers, 18s Option-A hook previews & strip, 22s 6-panel verification strip, and Nano Banana 3 concept blueprints
 - `requirements.txt` — Minimal Python dependency (`pillow`) for rebuilding the WebGL2 bundle or VFX sheets
 
 ## Credits & Open-Source VFX Attributions

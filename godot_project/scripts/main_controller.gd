@@ -119,6 +119,10 @@ func _ready() -> void:
 			run_mode = "qa"
 		elif a == "--render":
 			run_mode = "render"
+		elif a == "--hook-18s":
+			run_mode = "hook18"
+		elif a == "--hook-qa":
+			run_mode = "hook_qa"
 		elif a.begins_with("--out="):
 			rgb_path = a.substr(6)
 		elif a.begins_with("--qadir="):
@@ -141,6 +145,24 @@ func _ready() -> void:
 		rgb_file = FileAccess.open(rgb_path, FileAccess.WRITE)
 		render_frame = 0
 		_apply_showcase_time(0.0)
+	elif run_mode == "hook18":
+		hud_layer.visible = false
+		render_total = 1080  # 18.00s @ 60fps
+		if rgb_path == "":
+			rgb_path = ProjectSettings.globalize_path("res://../frames/hook18_raw.rgb")
+		DirAccess.make_dir_recursive_absolute(rgb_path.get_base_dir())
+		rgb_file = FileAccess.open(rgb_path, FileAccess.WRITE)
+		render_frame = 0
+		_apply_hook18_time(0.0)
+	elif run_mode == "hook_qa":
+		hud_layer.visible = false
+		if qa_dir == "":
+			qa_dir = ProjectSettings.globalize_path("res://../frames/qa_hook18")
+		DirAccess.make_dir_recursive_absolute(qa_dir)
+		qa_idx = 0
+		qa_wait = 0
+		qa_total = 6
+		_apply_hook18_qa(0)
 
 
 func _build_scene() -> void:
@@ -1111,25 +1133,224 @@ func _apply_showcase_time(t: float) -> void:
 	_update_mach_afterburners(thruster_pwr)
 
 
+# =============================================================================
+# NEW 18.00s VIRAL-HOOK TIMELINE (-- --hook-18s) — NON-DESTRUCTIVE (OPTION A)
+#   0.00-4.20s: Subject framed dead-center in RIGHT 70% (leaving LEFT 30% for 3 static 2D Blueprint Cards!)
+#               Fast 3D->Pixel wipe + FULL 5-Step Jet->Gerwalk->Mecha Transform + First Straight Laser Explosion!
+#   4.20-4.80s: Smooth expansion to 100% full-screen showcase!
+#   4.80-18.00s: Full-screen 0.35x Slow-Mo -> Hover-Dash & Full-Screen Double Laser Blast -> Livery Lab -> Reverse Flyout!
+# =============================================================================
+func _apply_hook18_qa(idx: int) -> void:
+	var ts := [0.45, 1.85, 2.55, 3.65, 6.80, 11.05]
+	_apply_hook18_time(float(ts[clampi(idx, 0, ts.size() - 1)]))
+
+
+func _apply_hook18_time(t: float) -> void:
+	sim_time = t
+	bg_mat.set_shader_parameter("u_time", t)
+	rig.move_vel = Vector2.ZERO
+	rig.aim_yaw = 0.0
+	rig.aim_pitch = 0.0
+	rig.aim_blend = 0.0
+	rig.charge_level = 0.0
+	rig.recoil = 0.0
+	rig.landing_squash = 0.0
+	rig.flip_pitch = 0.0
+	rig.bank_roll = 0.0
+	rig.position = Vector3.ZERO
+	fx_landing.visible = false
+	var show_drone := false
+	var thruster_pwr := 0.0
+	var charge_u := 0.0
+	var fire_u := 0.0
+	var blast_u := 0.0
+	var extra_shake := 0.0
+	var target_dist := 2.95
+
+	# Left 30% blueprint panel visibility (1.0 during 0.00..4.15s, eases cleanly to 0.0 over 4.15..4.75s)
+	var panel_vis: float = 1.0 - ValkyrieRigScript.stage(t, 4.15, 4.75)
+
+	# HOOK ACT (0.00 - 4.25s): Right-70% Rapid 3D->Pixel Wipe + 5-Step Transform + Instant Straight Laser Blast!
+	if t < 4.25:
+		if t < 0.95:
+			# 0.00-0.95s: Real-Metal F-14 Mach Jet + Crisp 3D -> 640x360 Pixel Wipe right inside the Right 70%!
+			cur_tf = 0.0
+			thruster_pwr = 1.28
+			bg_mat.set_shader_parameter("u_speed", 2.5)
+			rig.bank_roll = -13.0 + sin(t * 2.2) * 6.0
+			var w: float = 1.0 - ValkyrieRigScript.stage(t, 0.12, 0.86)
+			# Offset split wipe line to sweep cleanly across the right 70% (0.31 -> 1.00) or fade smoothly
+			var sx: float = lerpf(0.30, 1.0, w) if w > 0.01 else 0.0
+			_apply_split_and_style(1.0, sx, 0)
+			cam_target = Vector3(-0.08, 1.40, -0.22)
+			cam_yaw = lerpf(0.92, 0.62, t / 0.95)
+			cam_pitch = 0.28
+			cam_dist = 5.45
+		elif t < 2.75:
+			# 0.95-2.75s: FULL 5-STEP JET -> GERWALK -> BATTROID TRANSFORMATION INSIDE THE FIRST 3 SECONDS!
+			_apply_split_and_style(1.0, 0.0, 0)
+			var u := clampf((t - 0.95) / 1.55, 0.0, 1.0)
+			cur_tf = u
+			bg_mat.set_shader_parameter("u_speed", lerpf(2.2, 0.25, u))
+			rig.flip_pitch = -sin(u * PI) * 16.0
+			rig.bank_roll = sin(u * PI * 2.0) * 7.0 * (1.0 - u)
+			thruster_pwr = lerpf(1.30, 0.0, ValkyrieRigScript.stage(u, 0.62, 0.90))
+			if t >= 2.48:
+				var lu := (t - 2.48) / 0.27
+				rig.landing_squash = sin(clampf(lu * 1.4, 0.0, 1.0) * PI) * exp(-lu * 2.4)
+				extra_shake = 0.055 * exp(-lu * 7.0)
+				fx_landing.visible = true
+				fx_landing.global_position = Vector3(0.0, 0.22, 0.0)
+				fx_landing.frame = clampi(int(lu * 24.0), 0, 48)
+				rig.aim_blend = ValkyrieRigScript.stage(t, 2.52, 2.75)
+			cam_target = Vector3(0.0, lerpf(1.40, 1.24, u) + sin(u * PI) * 0.30, 0.0)
+			cam_yaw = lerpf(0.62, 0.82, (t - 0.95) / 1.80)
+			cam_pitch = lerpf(0.26, 0.14, (t - 0.95) / 1.80)
+			cam_dist = 5.75
+		else:
+			# 2.75-4.25s: INSTANT CHARGE VORTEX + STRAIGHT COAXIAL SAKUGA LASER + 4-LAYER FIREBALL IN RIGHT 70%!
+			_apply_split_and_style(1.0, 0.0, 0)
+			cur_tf = 1.0
+			bg_mat.set_shader_parameter("u_speed", 0.30)
+			show_drone = true
+			target_dist = 2.75
+			target_drone.rotation_degrees = Vector3(0.0, t * 85.0, sin(t * 3.0) * 12.0)
+			rig.aim_blend = 1.0
+			if t < 3.12:
+				charge_u = clampf((t - 2.75) / 0.37, 0.0, 1.0)
+				rig.charge_level = charge_u
+			else:
+				fire_u = clampf((t - 3.12) / 0.92, 0.0, 1.0)
+				blast_u = clampf((t - 3.16) / 1.08, 0.0, 1.0)
+				rig.recoil = exp(-(t - 3.12) * 6.0) * 0.95 + 0.14 * sin(t * 48.0) * (1.0 - fire_u)
+			var c_e: float = ValkyrieRigScript.stage(t, 2.75, 3.15)
+			cam_target = Vector3(-0.20, 1.44, lerpf(0.20, 1.62, c_e))
+			cam_yaw = lerpf(0.82, 1.30, c_e)
+			cam_pitch = 0.13
+			cam_dist = lerpf(5.75, 9.55, c_e)
+
+	# ACT 2 (4.25 - 8.80s): Smooth Glide to Full-Screen + 0.35x SLOW-MO 5-STEP MECHANICAL KINEMATICS REPLAY!
+	elif t < 8.80:
+		_apply_split_and_style(1.0, 0.0, 0)
+		var u: float = ValkyrieRigScript.stage(t, 4.95, 8.25)
+		cur_tf = u
+		bg_mat.set_shader_parameter("u_speed", lerpf(1.4, 0.22, u))
+		thruster_pwr = lerpf(1.15, 0.0, ValkyrieRigScript.stage(u, 0.65, 0.90))
+		rig.flip_pitch = -sin(u * PI) * 12.0
+		cam_target = Vector3(0.0, lerpf(1.40, 1.18, u) + sin(u * PI) * 0.34, 0.04)
+		cam_yaw = lerpf(-0.56, 0.56, clampf((t - 4.75) / 4.05, 0.0, 1.0))
+		cam_pitch = 0.16
+		cam_dist = lerpf(5.35, 5.05, ValkyrieRigScript.stage(t, 4.25, 4.95))
+
+	# ACT 3 (8.80 - 13.40s): FULL-SCREEN HOVER-DASH + OVERCHARGE STRAIGHT SAKUGA CANNON + 4-LAYER EXPLOSION!
+	elif t < 13.40:
+		_apply_split_and_style(1.0, 0.0, 0)
+		cur_tf = 1.0
+		bg_mat.set_shader_parameter("u_speed", 0.35)
+		show_drone = true
+		target_drone.rotation_degrees = Vector3(0.0, t * 75.0, sin(t * 3.0) * 12.0)
+
+		if t < 9.75:
+			var du := (t - 8.80) / 0.95
+			var dash_x := sin(du * PI) * -0.55
+			rig.position = Vector3(dash_x, sin(du * PI) * 0.14, 0.0)
+			rig.move_vel = Vector2(cos(du * PI) * -1.1, 0.35)
+			rig.aim_blend = ValkyrieRigScript.stage(t, 9.25, 9.75)
+			thruster_pwr = sin(du * PI) * 1.10
+		else:
+			rig.aim_blend = 1.0
+			if t < 10.25:
+				charge_u = (t - 9.75) / 0.50
+				rig.charge_level = charge_u
+			elif t < 11.55:
+				fire_u = clampf((t - 10.25) / 0.90, 0.0, 1.0)
+				blast_u = clampf((t - 10.29) / 1.25, 0.0, 1.0)
+				rig.recoil = exp(-(t - 10.25) * 6.0) * 0.95 + 0.16 * sin(t * 48.0) * (1.0 - fire_u)
+			elif t >= 11.75 and t < 12.15:
+				target_dist = 3.05
+				charge_u = (t - 11.75) / 0.40
+				rig.charge_level = charge_u
+			elif t >= 12.15 and t < 13.38:
+				target_dist = 3.05
+				fire_u = clampf((t - 12.15) / 0.85, 0.0, 1.0)
+				blast_u = clampf((t - 12.19) / 1.18, 0.0, 1.0)
+				rig.recoil = exp(-(t - 12.15) * 5.8) * 1.0
+			else:
+				show_drone = false
+
+		cam_target = Vector3(-0.22, 1.44, 1.98)
+		cam_yaw = lerpf(0.76, 1.28, ValkyrieRigScript.stage(t, 8.80, 10.20))
+		cam_pitch = 0.13
+		cam_dist = lerpf(4.95, 7.35, ValkyrieRigScript.stage(t, 8.80, 10.20))
+
+	# ACT 4 (13.40 - 18.00s): PBR LIVERY SWAP + 50% SPLIT + REVERSE TRANSFORM MACH AFTERBURNER FLYOUT!
+	else:
+		if t < 15.40:
+			cur_tf = 1.0
+			var p_idx := 0 if t < 14.10 else (1 if t < 14.75 else 2)
+			var w := 0.50 if (t >= 13.40 and t < 14.10) else 0.0
+			_apply_split_and_style(1.0, w, p_idx)
+			bg_mat.set_shader_parameter("u_speed", 0.20)
+			cam_target = Vector3(0.0, 1.18, 0.0)
+			cam_yaw = 1.20 + (t - 13.40) * 1.45
+			cam_pitch = 0.16
+			cam_dist = 4.90
+		else:
+			_apply_split_and_style(1.0, 0.0, 0)
+			var ru: float = ValkyrieRigScript.stage(t, 15.50, 16.85)
+			cur_tf = 1.0 - ru
+			bg_mat.set_shader_parameter("u_speed", lerpf(0.3, 3.2, ru))
+			thruster_pwr = lerpf(0.0, 1.45, ValkyrieRigScript.stage(ru, 0.15, 0.85))
+			rig.flip_pitch = sin(ru * PI) * 16.0
+			rig.bank_roll = -ru * 20.0
+			var fly_z := pow(maxf(0.0, (t - 16.85) / 1.15), 2.1) * 7.2
+			rig.position = Vector3(0.0, fly_z * 0.24, fly_z)
+			cam_target = Vector3(0.0, 1.34, fly_z * 0.4)
+			cam_yaw = lerpf(0.65, 1.02, (t - 15.40) / 2.60)
+			cam_pitch = 0.26
+			cam_dist = 4.70
+
+	# Shift camera target cleanly to the LEFT in camera-right space while left 30% blueprint panel is visible,
+	# centering the 3D subject squarely inside the RIGHT 70% (x = 30%..100%) with ZERO card overlap!
+	if panel_vis > 0.001:
+		var cam_right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
+		cam_target -= cam_right * (cam_dist * 0.175 * panel_vis)
+
+	rig.tf = cur_tf
+	rig.update_pose(1.0 / FPS)
+	if split_x > 0.005:
+		_sync_hd_rig()
+	shadow_disc.visible = cur_tf > 0.72 and rig.position.y < 0.25
+	shadow_disc.position = Vector3(rig.position.x, 0.01, rig.position.z)
+	_update_camera(extra_shake)
+	var laser_shake := _update_laser_and_explosion(charge_u, fire_u, blast_u, target_dist, show_drone)
+	if laser_shake > extra_shake:
+		_update_camera(laser_shake)
+	_update_mach_afterburners(thruster_pwr)
+
+
 func _process(delta: float) -> void:
-	if run_mode == "qa":
+	if run_mode == "qa" or run_mode == "hook_qa":
 		qa_wait += 1
 		if qa_wait < 3:
 			return
 		var img := get_viewport().get_texture().get_image()
 		var fname := "qa_%02d.png" % (qa_idx + 1)
 		img.save_png(qa_dir.path_join(fname))
-		print("Saved V2.6 QA frame -> ", qa_dir.path_join(fname))
+		print("Saved QA frame -> ", qa_dir.path_join(fname))
 		qa_idx += 1
 		qa_wait = 0
 		if qa_idx >= qa_total:
-			print("ALL %d V2.6 QA FRAMES COMPLETE!" % qa_total)
+			print("ALL %d QA FRAMES COMPLETE!" % qa_total)
 			get_tree().quit()
 		else:
-			_apply_qa_preset(qa_idx)
+			if run_mode == "hook_qa":
+				_apply_hook18_qa(qa_idx)
+			else:
+				_apply_qa_preset(qa_idx)
 		return
 
-	if run_mode == "render":
+	if run_mode == "render" or run_mode == "hook18":
 		if render_frame > 0:
 			var img := get_viewport().get_texture().get_image()
 			img.convert(Image.FORMAT_RGB8)
@@ -1147,7 +1368,10 @@ func _process(delta: float) -> void:
 			get_tree().quit()
 			return
 		var t := float(render_frame) / FPS
-		_apply_showcase_time(t)
+		if run_mode == "hook18":
+			_apply_hook18_time(t)
+		else:
+			_apply_showcase_time(t)
 		render_frame += 1
 		return
 
